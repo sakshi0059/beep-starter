@@ -1,0 +1,7 @@
+What broke: min_years took the LAST number, so "0-2 yrs" became 2 and "1-3 years" became 3, and those freshers were dropped. normalize_city looked up aliases with the raw text, so "bangalore" worked but "Bangalore" did not. dedupe compared raw company/title/city, so case changes and utm_ tracking links hid duplicates.
+What I changed: min_years returns the smallest number. normalize_city lowercases before the alias lookup and collapses spaces. dedupe keys on lowercased company, title, normalized city and the URL without query string.
+Added: search() in jobfeed/feed.py (clean, fresher filter, city, title substring, newest first), a Flask GET /jobs?city=&q= in app.py (optional fresher_only=false), and tests/test_search.py. Existing tests are untouched.
+Judgement call: I included the cleaned URL in the dedupe key. Keying only on company+title+city would drop 94 posts that have different URLs and look like separate jobs. With the URL, exactly the 25 utm duplicates go (325 to 300). If you want the stricter rule, it is one line in _dedupe_key.
+Result: 300 posts after dedupe, 206 in the fresher feed.
+What I did not do: I have not deployed the API (no hosting access from my setup), so there is no live URL yet. No pagination or caching. Data quirks like "Senior Software Engineer" marked Fresher are left as they are, since the data is fictional.
+Thrown away: nothing from the repo. I dropped the idea of a separate dedupe pass in search() and just reuse dedupe().
